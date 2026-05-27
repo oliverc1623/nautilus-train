@@ -1,0 +1,11 @@
+wandb>=0.22.2
+metadrive-simulator @ git+https://github.com/metadriverse/metadrive.git
+ipywidgets>=8.1.7
+gputil>=1.4.0
+moviepy>=2.2.1
+minari[all]>=0.5.3
+torch>=2.9.1
+tensordict>=0.11.0
+torchrl>=0.11.1
+tensorboard>=2.20.0
+tyro>=1.0.12
