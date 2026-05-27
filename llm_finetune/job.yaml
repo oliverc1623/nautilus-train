@@ -1,0 +1,72 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: llm-finetune-demo
+  namespace: gilpin-lab
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: train
+        image: elochang/llmft:latest
+        command:
+        - torchrun
+        - --nproc_per_node=2
+        - train.py
+        workingDir: /app
+        resources:
+          limits:
+            nvidia.com/gpu: "2"
+            memory: "48Gi"
+            cpu: "16"
+          requests:
+            nvidia.com/gpu: "2"
+            memory: "32Gi"
+            cpu: "8"
+        env:
+        - name: MODEL_NAME
+          value: "Qwen/Qwen2.5-0.5B"
+        - name: OUTPUT_DIR
+          value: "/mnt/data/runs/llm-finetune-demo"
+        - name: HF_HOME
+          value: "/mnt/data/hf_cache"
+        - name: LR
+          value: "2e-4"
+        - name: LORA_R
+          value: "16"
+        - name: WANDB_RUN_NAME
+          value: "llm-finetune-demo"
+        - name: WANDB_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: wandb-secret
+              key: api-key
+        volumeMounts:
+        - name: storage
+          mountPath: /mnt/data
+        - name: dshm
+          mountPath: /dev/shm
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: nvidia.com/gpu.product
+                operator: In
+                values:
+                - NVIDIA-GeForce-RTX-3090
+                - NVIDIA-GeForce-RTX-4090
+                - NVIDIA-RTX-A5000
+                - NVIDIA-A10
+                - Quadro-RTX-6000
+      volumes:
+      - name: storage
+        persistentVolumeClaim:
+          claimName: elochang-volume
+      - name: dshm
+        emptyDir:
+          medium: Memory
+          sizeLimit: 16Gi

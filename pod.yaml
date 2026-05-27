@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ollie-pod
+  namespace: gilpin-lab  # Change to your Nautilus namespace
+spec:
+  containers:
+  - name: gpu-container
+    image: elochang/beware:latest
+    command: ["sleep", "infinity"]
+    resources:
+      limits:
+        nvidia.com/gpu: "1"
+        memory: "28Gi"
+        cpu: "8"
+      requests:
+        nvidia.com/gpu: "1"
+        memory: "16Gi"
+        cpu: "4"
+    env:
+      - name: HF_HOME
+        value: /mnt/data/hf_cache
+      - name: MINARI_DATASETS_PATH
+        value: /mnt/data/minari
+    volumeMounts:
+      - name: storage
+        mountPath: /mnt/data
+      - name: dshm
+        mountPath: /dev/shm
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+          - key: nvidia.com/gpu.product
+            operator: In
+            values:
+              - NVIDIA-GeForce-RTX-3090
+              - NVIDIA-GeForce-RTX-RTX-4090
+              - NVIDIA-GeForce-RTX-2080-Ti
+              - NVIDIA-RTX-A5000
+              - NVIDIA-A10
+              - NVIDIA-TITAN-RTX
+              - Quadro-RTX-6000
+  volumes:
+  - name: storage
+    persistentVolumeClaim:
+      claimName: elochang-volume # This must match your PVC name
+  - name: dshm
+    emptyDir:
+      medium: Memory
+      sizeLimit: 8Gi
